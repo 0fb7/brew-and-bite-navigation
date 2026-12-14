@@ -1,4 +1,4 @@
-# Brew & Bite — Assignment 3: Navigation and State
+# Brew & Bite - Assignment 3: Navigation and State
 
 **Student:** Fares Salem Basaleh · **Course:** Mobile Application Development · **Section:** 250
 
@@ -14,24 +14,6 @@ Assignment 3 turns these screens into one connected app:
 - an **item detail** screen with a confirmation dialog that sends a result back to the list
 - **Favourites** shared across screens. It was built twice: first with lifted state, then with `ChangeNotifier`.
 
-## Features
-
-**From Assignments 1 and 2**
-- Student profile and the full menu as a list and a grid (`Full menu (list & grid)`).
-- Light/dark themes from one seed colour with a manual toggle, plus the Poppins font.
-- Registration form with validation, a summary dialog and swipe-to-delete.
-
-**Navigation (Assignment 3)**
-- `Navigator.push` with `MaterialPageRoute` and `Navigator.pop` for every route. No named routes are used.
-- `AppDrawer` (`lib/widgets/app_drawer.dart`) has a `DrawerHeader` and six `ListTile`s: Home, Today's menu, Favourites, Full menu, Join the club and Student profile. Every top-level screen uses it, and the current screen is highlighted. Opening a section from the drawer first returns to Home, so the back stack is always *Home → section*.
-- `MenuScreen` uses `DefaultTabController`, `TabBar` and `TabBarView` with four tabs.
-- Tapping an item opens `ItemDetailScreen(item: …)`. The `CatalogItem` object is passed through the constructor.
-- **Returned result:** on the detail screen, *Mark as sold out* opens an `AlertDialog` through `showDialog<bool>`. *Cancel* returns `false` and the user stays on the page. *Mark sold out* returns `true`, and the detail screen pops with `true`. The menu awaits `Navigator.push<bool>` and removes the item from today's list when the result is `true`. A SnackBar then offers *Undo*.
-
-**Shared state: Favourites**
-- Tap a heart on the menu, or *Add to favourites* on the detail screen.
-- The count updates immediately on the badges in the Home app bar, the Favourites tab, the drawer tile and the detail screen. It also updates on Home's "Favourites · n saved" tile and the "Your favourites (n)" preview.
-- The Favourites tab lists the saved items. Saved items that are sold out are marked "Sold out today".
 
 ## Navigation Map
 
