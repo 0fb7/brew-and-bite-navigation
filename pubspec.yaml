@@ -1,0 +1,37 @@
+name: flutter_assignment
+description: "Mobile Application Development assignment 2 - styling, input and forms"
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.7
+
+# No third-party packages are needed: everything uses the Flutter SDK.
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/avatar.png
+
+  # Custom font (SIL Open Font License, see assets/fonts/OFL.txt).
+  # It is applied once through the theme's textTheme in lib/theme/app_theme.dart.
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
