@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/catalog_item.dart';
+import '../models/favourites_model.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/menu_item_widgets.dart';
 import '../widgets/theme_toggle_button.dart';
@@ -11,147 +12,105 @@ import 'registration_screen.dart';
 
 /// First screen of the app: a welcome card, shortcuts to every section and
 /// a preview of the user's favourites.
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({
-    super.key,
-    required this.favourites,
-    required this.onToggleFavourite,
-  });
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
-  final List<CatalogItem> favourites;
-  final ValueChanged<CatalogItem> onToggleFavourite;
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  List<CatalogItem> get favourites => widget.favourites;
-  ValueChanged<CatalogItem> get onToggleFavourite => widget.onToggleFavourite;
-
-  /// Pushes a section and, when it closes, redraws Home so the favourites
-  /// counter shows any change made on the screens above.
-  Future<void> _push(BuildContext context, Widget screen) async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => screen),
-    );
-    if (mounted) setState(() {});
+  void _push(BuildContext context, Widget screen) {
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   void _openMenu(BuildContext context, MenuTab tab) {
-    _push(
-      context,
-      MenuScreen(
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-        initialTab: tab,
-      ),
-    );
+    _push(context, MenuScreen(initialTab: tab));
   }
 
   @override
   Widget build(BuildContext context) {
-    final sections = [
-      _Section(
-        icon: Icons.restaurant_menu,
-        title: "Today's menu",
-        subtitle: 'Drinks, food & sweets',
-        onTap: () => _openMenu(context, MenuTab.drinks),
-      ),
-      _Section(
-        icon: Icons.favorite_outline,
-        title: 'Favourites',
-        subtitle: '${favourites.length} saved',
-        onTap: () => _openMenu(context, MenuTab.favourites),
-      ),
-      _Section(
-        icon: Icons.how_to_reg_outlined,
-        title: 'Join the club',
-        subtitle: 'Rewards sign-up',
-        onTap: () => _push(
-          context,
-          RegistrationScreen(
-            favourites: favourites,
-            onToggleFavourite: onToggleFavourite,
-          ),
-        ),
-      ),
-      _Section(
-        icon: Icons.grid_view_outlined,
-        title: 'Full menu',
-        subtitle: 'List & grid view',
-        onTap: () => _push(
-          context,
-          CatalogScreen(
-            favourites: favourites,
-            onToggleFavourite: onToggleFavourite,
-          ),
-        ),
-      ),
-      _Section(
-        icon: Icons.person_outline,
-        title: 'Student profile',
-        subtitle: 'About the developer',
-        onTap: () => _push(
-          context,
-          ProfileScreen(
-            favourites: favourites,
-            onToggleFavourite: onToggleFavourite,
-          ),
-        ),
-      ),
-    ];
+    final favourites = FavouritesScope.of(context);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Brew & Bite'),
-        actions: [
-          IconButton(
-            tooltip: 'Favourites',
-            icon: Badge.count(
-              count: favourites.length,
-              isLabelVisible: favourites.isNotEmpty,
-              child: const Icon(Icons.favorite_outline),
-            ),
-            onPressed: () => _openMenu(context, MenuTab.favourites),
+    // Only the parts that show favourites listen to the model.
+    return ListenableBuilder(
+      listenable: favourites,
+      builder: (context, _) {
+        final sections = [
+          _Section(
+            icon: Icons.restaurant_menu,
+            title: "Today's menu",
+            subtitle: 'Drinks, food & sweets',
+            onTap: () => _openMenu(context, MenuTab.drinks),
           ),
-          const ThemeToggleButton(),
-          const SizedBox(width: 8),
-        ],
-      ),
-      drawer: AppDrawer(
-        current: DrawerDestination.home,
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _WelcomeCard(),
-                  const SizedBox(height: 24),
-                  const _SectionTitle('Explore'),
-                  const SizedBox(height: 10),
-                  _SectionGrid(sections: sections),
-                  const SizedBox(height: 24),
-                  _SectionTitle('Your favourites (${favourites.length})'),
-                  const SizedBox(height: 10),
-                  _FavouritesPreview(
-                    favourites: favourites,
-                    onOpen: () => _openMenu(context, MenuTab.favourites),
+          _Section(
+            icon: Icons.favorite_outline,
+            title: 'Favourites',
+            subtitle: '${favourites.count} saved',
+            onTap: () => _openMenu(context, MenuTab.favourites),
+          ),
+          _Section(
+            icon: Icons.how_to_reg_outlined,
+            title: 'Join the club',
+            subtitle: 'Rewards sign-up',
+            onTap: () => _push(context, const RegistrationScreen()),
+          ),
+          _Section(
+            icon: Icons.grid_view_outlined,
+            title: 'Full menu',
+            subtitle: 'List & grid view',
+            onTap: () => _push(context, const CatalogScreen()),
+          ),
+          _Section(
+            icon: Icons.person_outline,
+            title: 'Student profile',
+            subtitle: 'About the developer',
+            onTap: () => _push(context, const ProfileScreen()),
+          ),
+        ];
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Brew & Bite'),
+            actions: [
+              IconButton(
+                tooltip: 'Favourites',
+                icon: Badge.count(
+                  count: favourites.count,
+                  isLabelVisible: favourites.count > 0,
+                  child: const Icon(Icons.favorite_outline),
+                ),
+                onPressed: () => _openMenu(context, MenuTab.favourites),
+              ),
+              const ThemeToggleButton(),
+              const SizedBox(width: 8),
+            ],
+          ),
+          drawer: const AppDrawer(current: DrawerDestination.home),
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const _WelcomeCard(),
+                      const SizedBox(height: 24),
+                      const _SectionTitle('Explore'),
+                      const SizedBox(height: 10),
+                      _SectionGrid(sections: sections),
+                      const SizedBox(height: 24),
+                      _SectionTitle('Your favourites (${favourites.count})'),
+                      const SizedBox(height: 10),
+                      _FavouritesPreview(
+                        favourites: favourites.items,
+                        onOpen: () => _openMenu(context, MenuTab.favourites),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

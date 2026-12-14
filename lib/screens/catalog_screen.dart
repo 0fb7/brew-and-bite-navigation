@@ -10,19 +10,10 @@ enum CatalogView { list, grid }
 
 /// Screen 2 — café catalog shown as a list or as a grid.
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({
-    super.key,
-    this.items = catalogItems,
-    required this.favourites,
-    required this.onToggleFavourite,
-  });
+  const CatalogScreen({super.key, this.items = catalogItems});
 
   /// Data source shared by both views.
   final List<CatalogItem> items;
-
-  /// Lifted state handed down from the app root, used by the drawer.
-  final List<CatalogItem> favourites;
-  final ValueChanged<CatalogItem> onToggleFavourite;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -38,11 +29,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         title: const Text('Full Menu'),
         actions: const [ThemeToggleButton(), SizedBox(width: 8)],
       ),
-      drawer: AppDrawer(
-        current: DrawerDestination.fullMenu,
-        favourites: widget.favourites,
-        onToggleFavourite: widget.onToggleFavourite,
-      ),
+      drawer: const AppDrawer(current: DrawerDestination.fullMenu),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

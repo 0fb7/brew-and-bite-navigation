@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/catalog_item.dart';
+import '../models/favourites_model.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/menu_item_widgets.dart';
 import '../widgets/theme_toggle_button.dart';
@@ -13,19 +14,10 @@ enum MenuTab { drinks, food, sweets, favourites }
 ///
 /// The menu list lives in this screen's state: marking an item as sold out
 /// on the detail screen returns `true`, and this screen removes the item.
-/// The favourites are lifted state owned by the app root. Pushed routes
-/// are not rebuilt by the root's setState, so this screen also refreshes
-/// itself after a toggle and after the detail screen closes.
+/// The favourites come from the shared [FavouritesModel].
 class MenuScreen extends StatefulWidget {
-  const MenuScreen({
-    super.key,
-    required this.favourites,
-    required this.onToggleFavourite,
-    this.initialTab = MenuTab.drinks,
-  });
+  const MenuScreen({super.key, this.initialTab = MenuTab.drinks});
 
-  final List<CatalogItem> favourites;
-  final ValueChanged<CatalogItem> onToggleFavourite;
   final MenuTab initialTab;
 
   @override
@@ -41,11 +33,6 @@ class _MenuScreenState extends State<MenuScreen> {
       if (categories.contains(item.category)) item,
   ];
 
-  void _toggleFavourite(CatalogItem item) {
-    widget.onToggleFavourite(item); // the root updates the shared list
-    setState(() {}); // redraw this route with the new list
-  }
-
   /// Opens the detail screen and waits for its result:
   /// `true` means the item was marked as sold out.
   Future<void> _openDetails(CatalogItem item) async {
@@ -54,20 +41,13 @@ class _MenuScreenState extends State<MenuScreen> {
       MaterialPageRoute(
         builder: (_) => ItemDetailScreen(
           item: item,
-          favourites: widget.favourites,
-          onToggleFavourite: _toggleFavourite,
           isAvailable: _todaysMenu.contains(item),
         ),
       ),
     );
 
-    if (!mounted) return;
-    // null (back button) or false (cancelled) leave the menu unchanged,
-    // but favourites may have changed on the detail screen.
-    if (soldOut != true) {
-      setState(() {});
-      return;
-    }
+    // null (back button) or false (cancelled) leave the menu unchanged.
+    if (soldOut != true || !mounted) return;
 
     final index = _todaysMenu.indexOf(item);
     setState(() => _todaysMenu.removeAt(index));
@@ -86,78 +66,76 @@ class _MenuScreenState extends State<MenuScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final favouriteCount = widget.favourites.length;
+    final favourites = FavouritesScope.of(context);
 
     return DefaultTabController(
       length: MenuTab.values.length,
       initialIndex: widget.initialTab.index,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text("Today's Menu"),
-          actions: const [ThemeToggleButton(), SizedBox(width: 8)],
-          bottom: TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              const Tab(icon: Icon(Icons.coffee_outlined), text: 'Drinks'),
-              const Tab(icon: Icon(Icons.lunch_dining_outlined), text: 'Food'),
-              const Tab(icon: Icon(Icons.cake_outlined), text: 'Sweets'),
-              Tab(
-                icon: Badge.count(
-                  count: favouriteCount,
-                  isLabelVisible: favouriteCount > 0,
-                  child: const Icon(Icons.favorite_outline),
+      // Rebuilds the tabs, hearts and badge whenever the favourites change,
+      // including changes made on the detail screen above this one.
+      child: ListenableBuilder(
+        listenable: favourites,
+        builder: (context, _) => Scaffold(
+          appBar: AppBar(
+            title: const Text("Today's Menu"),
+            actions: const [ThemeToggleButton(), SizedBox(width: 8)],
+            bottom: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [
+                const Tab(icon: Icon(Icons.coffee_outlined), text: 'Drinks'),
+                const Tab(
+                  icon: Icon(Icons.lunch_dining_outlined),
+                  text: 'Food',
                 ),
-                text: 'Favourites',
-              ),
-            ],
+                const Tab(icon: Icon(Icons.cake_outlined), text: 'Sweets'),
+                Tab(
+                  icon: Badge.count(
+                    count: favourites.count,
+                    isLabelVisible: favourites.count > 0,
+                    child: const Icon(Icons.favorite_outline),
+                  ),
+                  text: 'Favourites',
+                ),
+              ],
+            ),
           ),
-        ),
-        drawer: AppDrawer(
-          current: widget.initialTab == MenuTab.favourites
-              ? DrawerDestination.favourites
-              : DrawerDestination.menu,
-          favourites: widget.favourites,
-          onToggleFavourite: _toggleFavourite,
-        ),
-        body: SafeArea(
-          child: TabBarView(
-            children: [
-              _MenuList(
-                items: _inCategories({'Hot Drinks'}),
-                favourites: widget.favourites,
-                onToggleFavourite: _toggleFavourite,
-                onOpen: _openDetails,
-              ),
-              _MenuList(
-                items: _inCategories({'Meals'}),
-                favourites: widget.favourites,
-                onToggleFavourite: _toggleFavourite,
-                onOpen: _openDetails,
-              ),
-              _MenuList(
-                items: _inCategories({'Bakery', 'Desserts'}),
-                favourites: widget.favourites,
-                onToggleFavourite: _toggleFavourite,
-                onOpen: _openDetails,
-              ),
-              _MenuList(
-                items: widget.favourites,
-                favourites: widget.favourites,
-                onToggleFavourite: _toggleFavourite,
-                onOpen: _openDetails,
-                soldOutItems: [
-                  for (final item in widget.favourites)
-                    if (!_todaysMenu.contains(item)) item,
-                ],
-                emptyState: const _EmptyState(
-                  icon: Icons.favorite_border,
-                  title: 'No favourites yet',
-                  message:
-                      'Tap the heart on any drink or dish to keep it here.',
+          drawer: AppDrawer(
+            current: widget.initialTab == MenuTab.favourites
+                ? DrawerDestination.favourites
+                : DrawerDestination.menu,
+          ),
+          body: SafeArea(
+            child: TabBarView(
+              children: [
+                _MenuList(
+                  items: _inCategories({'Hot Drinks'}),
+                  onOpen: _openDetails,
                 ),
-              ),
-            ],
+                _MenuList(
+                  items: _inCategories({'Meals'}),
+                  onOpen: _openDetails,
+                ),
+                _MenuList(
+                  items: _inCategories({'Bakery', 'Desserts'}),
+                  onOpen: _openDetails,
+                ),
+                _MenuList(
+                  items: favourites.items,
+                  onOpen: _openDetails,
+                  soldOutItems: [
+                    for (final item in favourites.items)
+                      if (!_todaysMenu.contains(item)) item,
+                  ],
+                  emptyState: const _EmptyState(
+                    icon: Icons.favorite_border,
+                    title: 'No favourites yet',
+                    message:
+                        'Tap the heart on any drink or dish to keep it here.',
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -169,8 +147,6 @@ class _MenuScreenState extends State<MenuScreen> {
 class _MenuList extends StatelessWidget {
   const _MenuList({
     required this.items,
-    required this.favourites,
-    required this.onToggleFavourite,
     required this.onOpen,
     this.soldOutItems = const [],
     this.emptyState = const _EmptyState(
@@ -181,8 +157,6 @@ class _MenuList extends StatelessWidget {
   });
 
   final List<CatalogItem> items;
-  final List<CatalogItem> favourites;
-  final ValueChanged<CatalogItem> onToggleFavourite;
   final ValueChanged<CatalogItem> onOpen;
   final List<CatalogItem> soldOutItems;
   final Widget emptyState;
@@ -192,6 +166,7 @@ class _MenuList extends StatelessWidget {
     if (items.isEmpty) return emptyState;
 
     final colorScheme = Theme.of(context).colorScheme;
+    final favourites = FavouritesScope.of(context);
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       itemCount: items.length,
@@ -235,7 +210,7 @@ class _MenuList extends StatelessWidget {
                   isFavourite ? Icons.favorite : Icons.favorite_border,
                   color: isFavourite ? colorScheme.primary : null,
                 ),
-                onPressed: () => onToggleFavourite(item),
+                onPressed: () => favourites.toggle(item),
               ),
               onTap: () => onOpen(item),
             ),

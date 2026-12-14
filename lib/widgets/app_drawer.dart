@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../models/catalog_item.dart';
+import '../models/favourites_model.dart';
 import '../screens/catalog_screen.dart';
 import '../screens/menu_screen.dart';
 import '../screens/profile_screen.dart';
@@ -11,20 +11,12 @@ enum DrawerDestination { home, menu, favourites, fullMenu, joinClub, profile }
 
 /// Navigation drawer shown on every top-level screen.
 ///
-/// Lifted state: the drawer does not own the favourites. It receives the
-/// list and the toggle callback from its screen, only to show the counter
-/// and to hand them on to the screens it opens.
+/// It reads the favourites counter straight from the shared model, so no
+/// screen has to pass favourites data into it.
 class AppDrawer extends StatelessWidget {
-  const AppDrawer({
-    super.key,
-    required this.current,
-    required this.favourites,
-    required this.onToggleFavourite,
-  });
+  const AppDrawer({super.key, required this.current});
 
   final DrawerDestination current;
-  final List<CatalogItem> favourites;
-  final ValueChanged<CatalogItem> onToggleFavourite;
 
   /// Closes the drawer, goes back to the home screen and pushes the chosen
   /// section on top of it, so the back stack is always Home → section.
@@ -42,25 +34,13 @@ class AppDrawer extends StatelessWidget {
 
   Widget _screenFor(DrawerDestination destination) {
     return switch (destination) {
-      DrawerDestination.menu || DrawerDestination.favourites => MenuScreen(
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-        initialTab: destination == DrawerDestination.favourites
-            ? MenuTab.favourites
-            : MenuTab.drinks,
+      DrawerDestination.menu => const MenuScreen(),
+      DrawerDestination.favourites => const MenuScreen(
+        initialTab: MenuTab.favourites,
       ),
-      DrawerDestination.fullMenu => CatalogScreen(
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-      ),
-      DrawerDestination.joinClub => RegistrationScreen(
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-      ),
-      DrawerDestination.profile => ProfileScreen(
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-      ),
+      DrawerDestination.fullMenu => const CatalogScreen(),
+      DrawerDestination.joinClub => const RegistrationScreen(),
+      DrawerDestination.profile => const ProfileScreen(),
       DrawerDestination.home => throw ArgumentError('Home is the root route'),
     };
   }
@@ -69,6 +49,7 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final favourites = FavouritesScope.of(context);
 
     Widget tile(
       DrawerDestination destination,
@@ -138,11 +119,14 @@ class AppDrawer extends StatelessWidget {
                   DrawerDestination.favourites,
                   Icons.favorite_outline,
                   'Favourites',
-                  trailing: Badge.count(
-                    count: favourites.length,
-                    isLabelVisible: favourites.isNotEmpty,
-                    backgroundColor: colorScheme.primary,
-                    textColor: colorScheme.onPrimary,
+                  trailing: ListenableBuilder(
+                    listenable: favourites,
+                    builder: (context, _) => Badge.count(
+                      count: favourites.count,
+                      isLabelVisible: favourites.count > 0,
+                      backgroundColor: colorScheme.primary,
+                      textColor: colorScheme.onPrimary,
+                    ),
                   ),
                 ),
                 tile(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/catalog_item.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/theme_toggle_button.dart';
 
@@ -38,15 +37,7 @@ const List<(IconData, String)> _contactEntries = [
 
 /// Screen 1 — student profile card.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({
-    super.key,
-    required this.favourites,
-    required this.onToggleFavourite,
-  });
-
-  /// Lifted state handed down from the app root, used by the drawer.
-  final List<CatalogItem> favourites;
-  final ValueChanged<CatalogItem> onToggleFavourite;
+  const ProfileScreen({super.key});
 
   /// Width at which the two cards move side by side.
   static const double _wideBreakpoint = 720;
@@ -58,11 +49,7 @@ class ProfileScreen extends StatelessWidget {
         title: const Text('Student Profile'),
         actions: const [ThemeToggleButton(), SizedBox(width: 8)],
       ),
-      drawer: AppDrawer(
-        current: DrawerDestination.profile,
-        favourites: favourites,
-        onToggleFavourite: onToggleFavourite,
-      ),
+      drawer: const AppDrawer(current: DrawerDestination.profile),
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
