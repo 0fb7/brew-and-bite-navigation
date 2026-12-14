@@ -1,39 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../models/catalog_item.dart';
+import '../widgets/app_drawer.dart';
+import '../widgets/menu_item_widgets.dart';
 import '../widgets/theme_toggle_button.dart';
 
 /// The two ways the same catalog data can be presented.
 enum CatalogView { list, grid }
 
-/// Background and foreground colour for a menu category, taken from the
-/// theme's colour scheme so they adapt to light and dark mode.
-({Color background, Color foreground}) categoryColors(
-  ColorScheme colorScheme,
-  String category,
-) {
-  return switch (category) {
-    'Hot Drinks' => (
-      background: colorScheme.primaryContainer,
-      foreground: colorScheme.onPrimaryContainer,
-    ),
-    'Meals' => (
-      background: colorScheme.secondaryContainer,
-      foreground: colorScheme.onSecondaryContainer,
-    ),
-    _ => (
-      background: colorScheme.tertiaryContainer,
-      foreground: colorScheme.onTertiaryContainer,
-    ),
-  };
-}
-
 /// Screen 2 — café catalog shown as a list or as a grid.
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key, this.items = catalogItems});
+  const CatalogScreen({
+    super.key,
+    this.items = catalogItems,
+    required this.favourites,
+    required this.onToggleFavourite,
+  });
 
   /// Data source shared by both views.
   final List<CatalogItem> items;
+
+  /// Lifted state handed down from the app root, used by the drawer.
+  final List<CatalogItem> favourites;
+  final ValueChanged<CatalogItem> onToggleFavourite;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -46,8 +35,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Brew & Bite Menu'),
+        title: const Text('Full Menu'),
         actions: const [ThemeToggleButton(), SizedBox(width: 8)],
+      ),
+      drawer: AppDrawer(
+        current: DrawerDestination.fullMenu,
+        favourites: widget.favourites,
+        onToggleFavourite: widget.onToggleFavourite,
       ),
       body: SafeArea(
         child: Column(
@@ -166,7 +160,7 @@ class _CatalogList extends StatelessWidget {
                 horizontal: 14,
                 vertical: 6,
               ),
-              leading: _ItemIcon(item: item, size: 48),
+              leading: MenuItemIcon(item: item, size: 48),
               title: Text(
                 item.title,
                 maxLines: 1,
@@ -180,7 +174,7 @@ class _CatalogList extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              trailing: _PriceTag(price: item.formattedPrice),
+              trailing: PriceTag(price: item.formattedPrice),
             ),
           ),
         );
@@ -248,7 +242,7 @@ class _GridCard extends StatelessWidget {
               width: double.infinity,
               color: colors.background.withValues(alpha: 0.45),
               alignment: Alignment.center,
-              child: _ItemIcon(item: item, size: 60),
+              child: MenuItemIcon(item: item, size: 60),
             ),
           ),
           Padding(
@@ -277,64 +271,13 @@ class _GridCard extends StatelessWidget {
                   children: [
                     Expanded(child: _CategoryDot(category: item.category)),
                     const SizedBox(width: 6),
-                    _PriceTag(price: item.formattedPrice, compact: true),
+                    PriceTag(price: item.formattedPrice, compact: true),
                   ],
                 ),
               ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Rounded, category-tinted square holding the product icon.
-class _ItemIcon extends StatelessWidget {
-  const _ItemIcon({required this.item, required this.size});
-
-  final CatalogItem item;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = categoryColors(Theme.of(context).colorScheme, item.category);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(size * 0.3),
-      ),
-      child: Icon(item.icon, color: colors.foreground, size: size * 0.5),
-    );
-  }
-}
-
-class _PriceTag extends StatelessWidget {
-  const _PriceTag({required this.price, this.compact = false});
-
-  final String price;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
-        vertical: compact ? 4 : 6,
-      ),
-      decoration: BoxDecoration(
-        color: colorScheme.primary,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        compact ? price : '$price $kCurrency',
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: colorScheme.onPrimary,
-          fontWeight: FontWeight.w600,
-        ),
       ),
     );
   }

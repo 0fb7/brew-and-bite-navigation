@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../models/catalog_item.dart';
 import '../models/registration.dart';
+import '../widgets/app_drawer.dart';
 import '../widgets/theme_toggle_button.dart';
 
 /// Screen 3 — registration form for the Brew & Bite rewards club.
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({super.key});
+  const RegistrationScreen({
+    super.key,
+    required this.favourites,
+    required this.onToggleFavourite,
+  });
+
+  /// Lifted state handed down from the app root, used by the drawer.
+  final List<CatalogItem> favourites;
+  final ValueChanged<CatalogItem> onToggleFavourite;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -185,6 +195,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       appBar: AppBar(
         title: const Text('Join the Club'),
         actions: const [ThemeToggleButton(), SizedBox(width: 8)],
+      ),
+      drawer: AppDrawer(
+        current: DrawerDestination.joinClub,
+        favourites: widget.favourites,
+        onToggleFavourite: widget.onToggleFavourite,
       ),
       body: SafeArea(
         // A Column (not a lazy ListView) keeps every field built, so

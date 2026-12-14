@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_assignment/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_helpers.dart';
+
 Future<void> openForm(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(400, 2400);
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(
-    const AssignmentApp(initialScreen: AppScreen.register),
-  );
-  await tester.pumpAndSettle();
+  await pumpApp(tester, size: const Size(400, 2400));
+  await tapVisible(tester, find.text('Join the club'));
 }
 
 Finder field(String label) =>

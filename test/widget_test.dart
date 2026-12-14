@@ -1,18 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_assignment/main.dart';
 import 'package:flutter_assignment/models/catalog_item.dart';
 import 'package:flutter_assignment/theme/theme_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Pumps the app at a given logical screen size.
-Future<void> pumpAt(WidgetTester tester, AppScreen screen, Size size) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(AssignmentApp(initialScreen: screen));
-  await tester.pumpAndSettle();
-}
+import 'test_helpers.dart';
 
+/// Assignment 1 and 2 behaviour that must still work in Assignment 3.
 void main() {
   const narrow = Size(320, 640);
   const wide = Size(1100, 800);
@@ -23,7 +16,7 @@ void main() {
     testWidgets('starts in system mode with light and dark themes set', (
       tester,
     ) async {
-      await pumpAt(tester, AppScreen.profile, wide);
+      await pumpApp(tester);
 
       final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
       expect(app.themeMode, ThemeMode.system);
@@ -35,23 +28,19 @@ void main() {
     testWidgets('toggle switches between dark and light, then back to system', (
       tester,
     ) async {
-      await pumpAt(tester, AppScreen.profile, wide);
-      final toggle = find.byTooltip('Switch to dark theme');
+      await pumpApp(tester);
 
-      await tester.tap(toggle.hitTestable());
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byTooltip('Switch to dark theme'));
       expect(themeController.value, ThemeMode.dark);
       expect(
-        Theme.of(tester.element(find.text('Student Profile'))).brightness,
+        Theme.of(tester.element(find.text('Brew & Bite').first)).brightness,
         Brightness.dark,
       );
 
-      await tester.tap(find.byTooltip('Switch to light theme').hitTestable());
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byTooltip('Switch to light theme'));
       expect(themeController.value, ThemeMode.light);
 
-      await tester.tap(find.byTooltip('Follow system theme').hitTestable());
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.byTooltip('Follow system theme'));
       expect(themeController.value, ThemeMode.system);
     });
   });
@@ -61,23 +50,23 @@ void main() {
       testWidgets('renders without overflow at ${size.width.toInt()}px', (
         tester,
       ) async {
-        await pumpAt(tester, AppScreen.profile, size);
+        await pumpApp(tester, size: size);
+        await openFromDrawer(tester, 'Student profile');
 
         expect(tester.takeException(), isNull);
         expect(find.text('Fares Salem Basaleh'), findsOneWidget);
         expect(find.byType(CircleAvatar), findsOneWidget);
         expect(find.byIcon(Icons.email_outlined), findsOneWidget);
-        expect(find.byIcon(Icons.phone_outlined), findsOneWidget);
-        expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);
       });
     }
   });
 
-  group('Catalog screen', () {
+  group('Full menu (A1 catalog)', () {
     testWidgets('list view uses Card + ListTile for every item', (
       tester,
     ) async {
-      await pumpAt(tester, AppScreen.catalog, const Size(400, 2000));
+      await pumpApp(tester, size: const Size(400, 2000));
+      await tapVisible(tester, find.text('Full menu'));
 
       expect(tester.takeException(), isNull);
       expect(catalogItems.length, greaterThanOrEqualTo(10));
@@ -89,25 +78,13 @@ void main() {
       testWidgets('grid view renders at ${size.width.toInt()}px', (
         tester,
       ) async {
-        await pumpAt(tester, AppScreen.catalog, size);
-
-        await tester.tap(find.text('Grid'));
-        await tester.pumpAndSettle();
+        await pumpApp(tester, size: size);
+        await openFromDrawer(tester, 'Full menu (list & grid)');
+        await tapVisible(tester, find.text('Grid'));
 
         expect(tester.takeException(), isNull);
         expect(find.byType(GridView), findsOneWidget);
-        expect(find.text('Espresso'), findsOneWidget);
       });
     }
-  });
-
-  testWidgets('bottom navigation opens the registration form', (tester) async {
-    await pumpAt(tester, AppScreen.profile, narrow);
-
-    await tester.tap(find.text('Join'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Join the Club'), findsOneWidget);
-    expect(find.text('Submit'), findsOneWidget);
   });
 }

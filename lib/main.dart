@@ -1,20 +1,37 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 
-import 'screens/home_shell.dart';
+import 'models/catalog_item.dart';
+import 'screens/home_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_controller.dart';
 
-export 'screens/home_shell.dart' show AppScreen;
-
 void main() {
-  runApp(const AssignmentApp());
+  runApp(const BrewAndBiteApp());
 }
 
-class AssignmentApp extends StatelessWidget {
-  const AssignmentApp({super.key, this.initialScreen = AppScreen.profile});
+/// App root.
+///
+/// Lifted state: this StatefulWidget owns the favourites list. It passes a
+/// read-only view of the list down through constructors and receives
+/// changes back through the [_toggleFavourite] callback.
+class BrewAndBiteApp extends StatefulWidget {
+  const BrewAndBiteApp({super.key});
 
-  /// The tab shown first (the tests use this to open a specific screen).
-  final AppScreen initialScreen;
+  @override
+  State<BrewAndBiteApp> createState() => _BrewAndBiteAppState();
+}
+
+class _BrewAndBiteAppState extends State<BrewAndBiteApp> {
+  final List<CatalogItem> _favourites = [];
+
+  void _toggleFavourite(CatalogItem item) {
+    setState(() {
+      // remove() returns false when the item was not there, so add it.
+      if (!_favourites.remove(item)) _favourites.add(item);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +45,10 @@ class AssignmentApp extends StatelessWidget {
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: themeMode,
-          home: HomeShell(initialScreen: initialScreen),
+          home: HomeScreen(
+            favourites: UnmodifiableListView(_favourites),
+            onToggleFavourite: _toggleFavourite,
+          ),
         );
       },
     );
